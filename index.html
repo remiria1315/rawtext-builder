@@ -219,7 +219,6 @@
       gap: 15px;
     }
   </style>
-  <!-- lib.js をグローバルに読み込み -->
   <script src="./lib.js"></script>
 </head>
 
@@ -227,7 +226,6 @@
 
   <div class="layout">
     <div>
-      <!-- コマンド出力設定 -->
       <div class="card">
         <h2><span>コマンド基本設定</span></h2>
         <div class="command-settings">
@@ -262,7 +260,6 @@
         </div>
       </div>
 
-      <!-- ノード構成カード -->
       <div class="card">
         <h2><span>RawText ノード構造設定</span></h2>
         <div id="rootNodes" class="node-list"></div>
@@ -273,7 +270,6 @@
     </div>
 
     <div class="sticky-right">
-      <!-- 最終コマンドプレビュー -->
       <div class="card" style="margin-bottom: 0;">
         <h2>
           <span>Minecraft コマンド</span>
@@ -282,7 +278,6 @@
         <pre id="commandOutput">/</pre>
       </div>
 
-      <!-- JSON プレビュー -->
       <div class="card" style="margin-bottom: 0;">
         <h2>
           <span>RawText JSON</span>
@@ -295,26 +290,10 @@
 
   <script>
     let idCounter = 0;
-
-    // lib.js の RawText 型に準拠した初期構造ツリー
     const rootNodes = [
-      { id: ++idCounter, type: 'text', text: 'Role: ' },
-      {
-        id: ++idCounter,
-        type: 'branch',
-        player: '@p',
-        object: 'role',
-        branches: [
-          [{ id: ++idCounter, type: 'text', text: 'Visitor' }],
-          [{ id: ++idCounter, type: 'text', text: 'New User' }],
-          [{ id: ++idCounter, type: 'text', text: 'User' }],
-          [{ id: ++idCounter, type: 'text', text: 'Known User' }],
-          [{ id: ++idCounter, type: 'text', text: 'Trusted User' }]
-        ]
-      }
+    
     ];
 
-    // UIイベントのセットアップ
     const cmdTypeSelect = document.getElementById('cmdType');
     const titleTypeSelect = document.getElementById('titleType');
     const titleTypeContainer = document.getElementById('titleTypeContainer');
@@ -339,7 +318,6 @@
 
     targetCustomInput.addEventListener('input', updateOutput);
 
-    // ノードの追加
     function addNode(targetArray, type) {
       const newNode = { id: ++idCounter, type };
       if (type === 'text') newNode.text = '';
@@ -508,7 +486,6 @@
       return ctrl;
     }
 
-    // GUIノード構造から lib.js の RawText[] 構造へ変換
     function convertToRawTextArray(nodes) {
       return nodes.map(node => {
         if (node.type === 'text') {
@@ -545,7 +522,6 @@
       });
     }
 
-    // JSONとMinecraftコマンドの出力を一括更新
     function updateOutput() {
       if (typeof generateJSON !== 'function') {
         document.getElementById('jsonOutput').textContent = 'Error: lib.js が読み込まれていません。';
@@ -557,10 +533,8 @@
       const jsonString = JSON.stringify(rawTextObj, null, 2);
       const jsonCompact = JSON.stringify(rawTextObj);
 
-      // JSON 画面更新
       document.getElementById('jsonOutput').textContent = jsonString;
 
-      // コマンド生成
       const cmdType = cmdTypeSelect.value;
       const target = (targetSelect.value === 'custom') ? (targetCustomInput.value || '@a') : targetSelect.value;
 
@@ -575,7 +549,6 @@
       document.getElementById('commandOutput').textContent = fullCommand;
     }
 
-    // 初期ルートコントロール生成
     const rootAddCtrl = document.getElementById('rootAddControls');
     const types = ['text', 'score', 'translate', 'group', 'ternary', 'branch'];
     types.forEach(t => {
@@ -586,7 +559,6 @@
       rootAddCtrl.appendChild(btn);
     });
 
-    // コピーボタン処理
     function setupCopyButton(btnId, targetId) {
       document.getElementById(btnId).addEventListener('click', () => {
         const text = document.getElementById(targetId).textContent;
@@ -600,7 +572,6 @@
     setupCopyButton('copyCmdBtn', 'commandOutput');
     setupCopyButton('copyJsonBtn', 'jsonOutput');
 
-    // 初期描画
     renderTree();
   </script>
 </body>
