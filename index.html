@@ -1,0 +1,608 @@
+<!DOCTYPE html>
+<html lang="ja">
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>RawText Builder</title>
+  <style>
+    :root {
+      --bg-color: #f4f6f8;
+      --card-bg: #ffffff;
+      --border-color: #d0d7de;
+      --accent-color: #0969da;
+      --danger-color: #cf222e;
+      --text-color: #1f2328;
+      --node-bg: #f6f8fa;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background-color: var(--bg-color);
+      color: var(--text-color);
+      margin: 0;
+      padding: 20px;
+    }
+
+    .layout {
+      display: grid;
+      grid-template-columns: 1fr 420px;
+      gap: 20px;
+      max-width: 1450px;
+      margin: 0 auto;
+    }
+
+    @media (max-width: 900px) {
+      .layout {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .card {
+      background: var(--card-bg);
+      border: 1px solid var(--border-color);
+      border-radius: 8px;
+      padding: 20px;
+      box-shadow: 0 1px 3px rgba(0, 0, 0, 0.05);
+      margin-bottom: 20px;
+    }
+
+    h2 {
+      margin-top: 0;
+      font-size: 1.1rem;
+      border-bottom: 1px solid var(--border-color);
+      padding-bottom: 10px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .node-list {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      margin-top: 10px;
+    }
+
+    .node-item {
+      background-color: var(--node-bg);
+      border: 1px solid var(--border-color);
+      border-radius: 6px;
+      padding: 12px;
+      position: relative;
+    }
+
+    .node-header {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 8px;
+      font-weight: bold;
+      font-size: 0.85rem;
+      color: var(--accent-color);
+    }
+
+    .node-content {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .row {
+      display: flex;
+      gap: 8px;
+      align-items: center;
+    }
+
+    .row label {
+      font-size: 0.75rem;
+      font-weight: 600;
+      width: 80px;
+      flex-shrink: 0;
+    }
+
+    input[type="text"],
+    select {
+      padding: 6px 10px;
+      border: 1px solid var(--border-color);
+      border-radius: 4px;
+      font-size: 0.85rem;
+      background: white;
+      color: var(--text-color);
+    }
+
+    input[type="text"] {
+      flex: 1;
+    }
+
+    .command-settings {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      margin-bottom: 15px;
+      padding: 12px;
+      background: var(--node-bg);
+      border-radius: 6px;
+      border: 1px solid var(--border-color);
+    }
+
+    .command-settings .setting-group {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .command-settings label {
+      font-size: 0.8rem;
+      font-weight: bold;
+    }
+
+    .nested-container {
+      margin-top: 8px;
+      padding-left: 14px;
+      border-left: 2px solid var(--accent-color);
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .nested-title {
+      font-size: 0.75rem;
+      font-weight: bold;
+      color: #57606a;
+      margin-top: 4px;
+    }
+
+    .add-controls {
+      display: flex;
+      gap: 6px;
+      flex-wrap: wrap;
+      margin-top: 10px;
+      padding-top: 10px;
+      border-top: 1px dashed var(--border-color);
+    }
+
+    button {
+      background-color: var(--accent-color);
+      color: white;
+      border: none;
+      padding: 6px 12px;
+      border-radius: 4px;
+      cursor: pointer;
+      font-size: 0.8rem;
+      font-weight: 500;
+    }
+
+    button:hover {
+      opacity: 0.9;
+    }
+
+    button.btn-add {
+      background-color: #2da44e;
+    }
+
+    button.btn-danger {
+      background-color: transparent;
+      color: var(--danger-color);
+      border: 1px solid var(--border-color);
+      padding: 2px 8px;
+      margin-left: auto;
+    }
+
+    button.btn-danger:hover {
+      background-color: #ffebe9;
+    }
+
+    pre {
+      background-color: #0d1117;
+      color: #e6edf3;
+      padding: 14px;
+      border-radius: 6px;
+      overflow-x: auto;
+      font-family: ui-monospace, SFMono-Regular, SF Mono, Menlo, monospace;
+      font-size: 0.85rem;
+      white-space: pre-wrap;
+      word-break: break-all;
+      margin: 0;
+    }
+
+    .sticky-right {
+      position: sticky;
+      top: 20px;
+      display: flex;
+      flex-direction: column;
+      gap: 15px;
+    }
+  </style>
+  <!-- lib.js をグローバルに読み込み -->
+  <script src="./lib.js"></script>
+</head>
+
+<body>
+
+  <div class="layout">
+    <div>
+      <!-- コマンド出力設定 -->
+      <div class="card">
+        <h2><span>コマンド基本設定</span></h2>
+        <div class="command-settings">
+          <div class="setting-group">
+            <label for="cmdType">コマンド種類:</label>
+            <select id="cmdType">
+              <option value="tellraw">tellraw</option>
+              <option value="titleraw">titleraw</option>
+            </select>
+
+            <div id="titleTypeContainer" style="display: none; align-items: center; gap: 6px;">
+              <label for="titleType">Title種類:</label>
+              <select id="titleType">
+                <option value="title">title</option>
+                <option value="subtitle">subtitle</option>
+                <option value="actionbar">actionbar</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="setting-group">
+            <label for="targetSelect">ターゲット:</label>
+            <select id="targetSelect">
+              <option value="@a">@a (全プレイヤー)</option>
+              <option value="@p">@p (最寄りのプレイヤー)</option>
+              <option value="@s">@s (自分自身)</option>
+              <option value="custom">カスタム入力...</option>
+            </select>
+            <input type="text" id="targetCustom" placeholder="@e[type=player] など"
+              style="display: none; width: 200px; flex: none;">
+          </div>
+        </div>
+      </div>
+
+      <!-- ノード構成カード -->
+      <div class="card">
+        <h2><span>RawText ノード構造設定</span></h2>
+        <div id="rootNodes" class="node-list"></div>
+        <div id="rootAddControls" class="add-controls">
+          <span style="font-size: 0.8rem; line-height: 28px; font-weight: bold;">ルートに要素を追加:</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="sticky-right">
+      <!-- 最終コマンドプレビュー -->
+      <div class="card" style="margin-bottom: 0;">
+        <h2>
+          <span>Minecraft コマンド</span>
+          <button id="copyCmdBtn">コピー</button>
+        </h2>
+        <pre id="commandOutput">/</pre>
+      </div>
+
+      <!-- JSON プレビュー -->
+      <div class="card" style="margin-bottom: 0;">
+        <h2>
+          <span>RawText JSON</span>
+          <button id="copyJsonBtn">コピー</button>
+        </h2>
+        <pre id="jsonOutput">{}</pre>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    let idCounter = 0;
+
+    // lib.js の RawText 型に準拠した初期構造ツリー
+    const rootNodes = [
+      { id: ++idCounter, type: 'text', text: 'Role: ' },
+      {
+        id: ++idCounter,
+        type: 'branch',
+        player: '@p',
+        object: 'role',
+        branches: [
+          [{ id: ++idCounter, type: 'text', text: 'Visitor' }],
+          [{ id: ++idCounter, type: 'text', text: 'New User' }],
+          [{ id: ++idCounter, type: 'text', text: 'User' }],
+          [{ id: ++idCounter, type: 'text', text: 'Known User' }],
+          [{ id: ++idCounter, type: 'text', text: 'Trusted User' }]
+        ]
+      }
+    ];
+
+    // UIイベントのセットアップ
+    const cmdTypeSelect = document.getElementById('cmdType');
+    const titleTypeSelect = document.getElementById('titleType');
+    const titleTypeContainer = document.getElementById('titleTypeContainer');
+    const targetSelect = document.getElementById('targetSelect');
+    const targetCustomInput = document.getElementById('targetCustom');
+
+    cmdTypeSelect.addEventListener('change', () => {
+      titleTypeContainer.style.display = (cmdTypeSelect.value === 'titleraw') ? 'flex' : 'none';
+      updateOutput();
+    });
+
+    titleTypeSelect.addEventListener('change', updateOutput);
+
+    targetSelect.addEventListener('change', () => {
+      if (targetSelect.value === 'custom') {
+        targetCustomInput.style.display = 'inline-block';
+      } else {
+        targetCustomInput.style.display = 'none';
+      }
+      updateOutput();
+    });
+
+    targetCustomInput.addEventListener('input', updateOutput);
+
+    // ノードの追加
+    function addNode(targetArray, type) {
+      const newNode = { id: ++idCounter, type };
+      if (type === 'text') newNode.text = '';
+      if (type === 'score') { newNode.player = '@p'; newNode.object = 'objective'; }
+      if (type === 'translate') { newNode.key = 'key'; newNode.with = []; newNode.withStr = ''; }
+      if (type === 'group') newNode.children = [];
+      if (type === 'ternary') { newNode.player = '@p'; newNode.object = 'objective'; newNode.b = []; newNode.c = []; }
+      if (type === 'branch') { newNode.player = '@p'; newNode.object = 'objective'; newNode.branches = [[]]; }
+
+      targetArray.push(newNode);
+      renderTree();
+    }
+
+    function renderTree() {
+      const container = document.getElementById('rootNodes');
+      container.innerHTML = '';
+      rootNodes.forEach(node => {
+        container.appendChild(createNodeUI(node, rootNodes));
+      });
+      updateOutput();
+    }
+
+    function createNodeUI(node, parentArray) {
+      const el = document.createElement('div');
+      el.className = 'node-item';
+
+      const header = document.createElement('div');
+      header.className = 'node-header';
+      header.innerHTML = `<span>[${node.type.toUpperCase()}]</span>`;
+
+      const delBtn = document.createElement('button');
+      delBtn.className = 'btn-danger';
+      delBtn.textContent = '削除';
+      delBtn.addEventListener('click', () => {
+        const idx = parentArray.findIndex(n => n.id === node.id);
+        if (idx !== -1) parentArray.splice(idx, 1);
+        renderTree();
+      });
+      header.appendChild(delBtn);
+      el.appendChild(header);
+
+      const content = document.createElement('div');
+      content.className = 'node-content';
+
+      if (node.type === 'text') {
+        content.appendChild(createRow('Text', node.text, val => { node.text = val; updateOutput(); }));
+      }
+      else if (node.type === 'score') {
+        content.appendChild(createRow('Player', node.player, val => { node.player = val; updateOutput(); }));
+        content.appendChild(createRow('Objective', node.object, val => { node.object = val; updateOutput(); }));
+      }
+      else if (node.type === 'translate') {
+        content.appendChild(createRow('Key', node.key, val => { node.key = val; updateOutput(); }));
+        content.appendChild(createRow('With (カンマ区切り)', node.withStr || '', val => {
+          node.withStr = val;
+          node.with = val ? val.split(',').map(s => s.trim()) : [];
+          updateOutput();
+        }));
+      }
+      else if (node.type === 'group') {
+        if (!node.children) node.children = [];
+        const nested = document.createElement('div');
+        nested.className = 'nested-container';
+        nested.appendChild(createAddControls(node.children));
+        node.children.forEach(child => nested.insertBefore(createNodeUI(child, node.children), nested.lastChild));
+        content.appendChild(nested);
+      }
+      else if (node.type === 'ternary') {
+        content.appendChild(createRow('Player', node.player, val => { node.player = val; updateOutput(); }));
+        content.appendChild(createRow('Objective', node.object, val => { node.object = val; updateOutput(); }));
+
+        if (!node.b) node.b = [];
+        if (!node.c) node.c = [];
+
+        const bBlock = createBranchBlock('True (一致時)', node.b);
+        const cBlock = createBranchBlock('False (不一致時)', node.c);
+        content.appendChild(bBlock);
+        content.appendChild(cBlock);
+      }
+      else if (node.type === 'branch') {
+        content.appendChild(createRow('Player', node.player, val => { node.player = val; updateOutput(); }));
+        content.appendChild(createRow('Objective', node.object, val => { node.object = val; updateOutput(); }));
+
+        if (!node.branches) node.branches = [[]];
+
+        const branchesContainer = document.createElement('div');
+        node.branches.forEach((branchNodes, bIdx) => {
+          const bBlock = createBranchBlock(`Score = ${bIdx}`, branchNodes, () => {
+            node.branches.splice(bIdx, 1);
+            renderTree();
+          });
+          branchesContainer.appendChild(bBlock);
+        });
+
+        const addBranchBtn = document.createElement('button');
+        addBranchBtn.style.marginTop = '6px';
+        addBranchBtn.textContent = '+ 分岐(ケース)の追加';
+        addBranchBtn.addEventListener('click', () => {
+          node.branches.push([]);
+          renderTree();
+        });
+        branchesContainer.appendChild(addBranchBtn);
+        content.appendChild(branchesContainer);
+      }
+
+      el.appendChild(content);
+      return el;
+    }
+
+    function createRow(labelText, value, onChange) {
+      const row = document.createElement('div');
+      row.className = 'row';
+      const label = document.createElement('label');
+      label.textContent = labelText;
+      const input = document.createElement('input');
+      input.type = 'text';
+      input.value = value || '';
+      input.addEventListener('input', (e) => onChange(e.target.value));
+      row.appendChild(label);
+      row.appendChild(input);
+      return row;
+    }
+
+    function createBranchBlock(title, childrenArray, onDelete) {
+      const container = document.createElement('div');
+      container.className = 'nested-container';
+
+      const head = document.createElement('div');
+      head.className = 'nested-title';
+      head.style.display = 'flex';
+      head.style.justifyContent = 'space-between';
+      head.innerHTML = `<span>${title}</span>`;
+
+      if (onDelete) {
+        const delBtn = document.createElement('button');
+        delBtn.className = 'btn-danger';
+        delBtn.style.fontSize = '0.7rem';
+        delBtn.textContent = '分岐削除';
+        delBtn.addEventListener('click', onDelete);
+        head.appendChild(delBtn);
+      }
+
+      container.appendChild(head);
+      container.appendChild(createAddControls(childrenArray));
+
+      childrenArray.forEach(child => {
+        container.insertBefore(createNodeUI(child, childrenArray), container.lastChild);
+      });
+
+      return container;
+    }
+
+    function createAddControls(targetArray) {
+      const ctrl = document.createElement('div');
+      ctrl.className = 'add-controls';
+      const types = ['text', 'score', 'translate', 'group', 'ternary', 'branch'];
+      types.forEach(t => {
+        const btn = document.createElement('button');
+        btn.className = 'btn-add';
+        btn.textContent = `+ ${t}`;
+        btn.addEventListener('click', () => {
+          addNode(targetArray, t);
+        });
+        ctrl.appendChild(btn);
+      });
+      return ctrl;
+    }
+
+    // GUIノード構造から lib.js の RawText[] 構造へ変換
+    function convertToRawTextArray(nodes) {
+      return nodes.map(node => {
+        if (node.type === 'text') {
+          return { text: node.text || '' };
+        } else if (node.type === 'score') {
+          return { score: { name: node.player || '', objective: node.object || '' } };
+        } else if (node.type === 'translate') {
+          return { translate: { key: node.key || '', with: node.with || [] } };
+        } else if (node.type === 'group') {
+          return { group: convertToRawTextArray(node.children || []) };
+        } else if (node.type === 'ternary') {
+          const bArray = convertToRawTextArray(node.b || []);
+          const cArray = convertToRawTextArray(node.c || []);
+          return {
+            ternary: {
+              by: { player: node.player || '', object: node.object || '' },
+              b: bArray.length === 1 ? bArray[0] : { group: bArray },
+              c: cArray.length === 1 ? cArray[0] : { group: cArray }
+            }
+          };
+        } else if (node.type === 'branch') {
+          const branchesData = (node.branches || []).map(bNodes => {
+            const converted = convertToRawTextArray(bNodes);
+            return converted.length === 1 ? converted[0] : { group: converted };
+          });
+          return {
+            branch: {
+              by: { player: node.player || '', object: node.object || '' },
+              branchs: branchesData
+            }
+          };
+        }
+        return {};
+      });
+    }
+
+    // JSONとMinecraftコマンドの出力を一括更新
+    function updateOutput() {
+      if (typeof generateJSON !== 'function') {
+        document.getElementById('jsonOutput').textContent = 'Error: lib.js が読み込まれていません。';
+        return;
+      }
+
+      const rawTextItems = convertToRawTextArray(rootNodes);
+      const rawTextObj = generateJSON(rawTextItems);
+      const jsonString = JSON.stringify(rawTextObj, null, 2);
+      const jsonCompact = JSON.stringify(rawTextObj);
+
+      // JSON 画面更新
+      document.getElementById('jsonOutput').textContent = jsonString;
+
+      // コマンド生成
+      const cmdType = cmdTypeSelect.value;
+      const target = (targetSelect.value === 'custom') ? (targetCustomInput.value || '@a') : targetSelect.value;
+
+      let fullCommand = '';
+      if (cmdType === 'tellraw') {
+        fullCommand = `/tellraw ${target} ${jsonCompact}`;
+      } else if (cmdType === 'titleraw') {
+        const titleType = titleTypeSelect.value;
+        fullCommand = `/titleraw ${target} ${titleType} ${jsonCompact}`;
+      }
+
+      document.getElementById('commandOutput').textContent = fullCommand;
+    }
+
+    // 初期ルートコントロール生成
+    const rootAddCtrl = document.getElementById('rootAddControls');
+    const types = ['text', 'score', 'translate', 'group', 'ternary', 'branch'];
+    types.forEach(t => {
+      const btn = document.createElement('button');
+      btn.className = 'btn-add';
+      btn.textContent = `+ ${t}`;
+      btn.addEventListener('click', () => addNode(rootNodes, t));
+      rootAddCtrl.appendChild(btn);
+    });
+
+    // コピーボタン処理
+    function setupCopyButton(btnId, targetId) {
+      document.getElementById(btnId).addEventListener('click', () => {
+        const text = document.getElementById(targetId).textContent;
+        navigator.clipboard.writeText(text);
+        const btn = document.getElementById(btnId);
+        btn.textContent = '完了！';
+        setTimeout(() => btn.textContent = 'コピー', 1500);
+      });
+    }
+
+    setupCopyButton('copyCmdBtn', 'commandOutput');
+    setupCopyButton('copyJsonBtn', 'jsonOutput');
+
+    // 初期描画
+    renderTree();
+  </script>
+</body>
+
+</html>
